@@ -1,0 +1,62 @@
+# Task 3: Disease Detection Configuration
+
+model:
+  backbone: mobile_vit
+  head: disease_detection
+  num_classes: 5  # healthy, disease1, disease2, disease3, disease4
+  pretrained: true
+  use_attention: true
+  
+dataset:
+  name: disease_detection
+  data_root: ./data/cleaned
+  split_file: ./data/split/task3_split.json
+  image_size: 512
+  balance_classes: true
+  
+training:
+  batch_size: 24
+  epochs: 120
+  learning_rate: 0.0008
+  optimizer: adam
+  weight_decay: 0.0005
+  scheduler: step
+  step_size: 40
+  gamma: 0.1
+  
+augmentation:
+  random_crop: true
+  random_flip: true
+  color_jitter: true
+  rotation: 30
+  gaussian_noise: 0.02
+  cutout_prob: 0.2
+  randaugment: true
+  
+loss:
+  type: focal
+  alpha: [1.0, 2.0, 2.0, 3.0, 3.0]  # class weights
+  gamma: 2.0
+  
+evaluation:
+  metrics: [accuracy, precision, recall, f1, auc]
+  class_names: [healthy, rust, spot, blight, mosaic]
+  save_attention_maps: true
+  
+checkpoint:
+  save_dir: ./checkpoints/task3
+  save_best: true
+  save_last: true
+  monitor: val_f1
+  
+logging:
+  log_dir: ./logs/task3
+  log_interval: 10
+  save_attention: true
+  
+grad_cam:
+  enabled: true
+  target_layer: layer4
+  save_heatmaps: true
+  
+seed: 42

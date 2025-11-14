@@ -1,0 +1,60 @@
+# Task 2: Leaf Segmentation Configuration
+
+model:
+  backbone: mobile_vit
+  head: segmentation
+  num_classes: 2  # background, leaf
+  pretrained: true
+  freeze_backbone: false
+  
+dataset:
+  name: leaf_segmentation
+  data_root: ./data/cleaned
+  split_file: ./data/split/task2_split.json
+  image_size: 512
+  mask_suffix: _mask
+  
+training:
+  batch_size: 16
+  epochs: 150
+  learning_rate: 0.0005
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: polynomial
+  poly_power: 0.9
+  
+augmentation:
+  random_crop: true
+  random_flip: true
+  random_scale: [0.8, 1.2]
+  color_jitter: true
+  gaussian_blur: true
+  
+loss:
+  type: combined
+  ce_weight: 1.0
+  dice_weight: 1.0
+  focal_weight: 0.5
+  ignore_index: 255
+  
+evaluation:
+  metrics: [iou, dice, pixel_accuracy]
+  save_predictions: true
+  overlay_results: true
+  
+checkpoint:
+  save_dir: ./checkpoints/task2
+  save_best: true
+  save_last: true
+  monitor: val_iou
+  
+logging:
+  log_dir: ./logs/task2
+  log_interval: 10
+  save_images: true
+  
+postprocessing:
+  remove_small_objects: 100
+  morphological_ops: true
+  
+seed: 42

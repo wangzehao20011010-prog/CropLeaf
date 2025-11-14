@@ -1,0 +1,49 @@
+# Task 1: Crop Classification Configuration
+
+model:
+  backbone: mobile_vit
+  num_classes: 10
+  pretrained: true
+  
+dataset:
+  name: crop_classification
+  data_root: ./data/cleaned
+  split_file: ./data/split/task1_split.json
+  image_size: 512
+  
+training:
+  batch_size: 32
+  epochs: 100
+  learning_rate: 0.001
+  optimizer: adam
+  weight_decay: 0.0001
+  scheduler: cosine
+  warmup_epochs: 10
+  
+augmentation:
+  random_crop: true
+  random_flip: true
+  color_jitter: true
+  rotation: 15
+  cutmix_prob: 0.3
+  mixup_alpha: 0.2
+  
+loss:
+  type: cross_entropy
+  label_smoothing: 0.1
+  
+evaluation:
+  metrics: [accuracy, precision, recall, f1]
+  save_confusion_matrix: true
+  
+checkpoint:
+  save_dir: ./checkpoints/task1
+  save_best: true
+  save_last: true
+  monitor: val_accuracy
+  
+logging:
+  log_dir: ./logs/task1
+  log_interval: 10
+  
+seed: 42
