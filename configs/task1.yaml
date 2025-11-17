@@ -1,49 +1,94 @@
-# Task 1: Crop Classification Configuration
+# Task 1: 61类精细分类（baseline + 提升）
 
 model:
-  backbone: mobile_vit
-  num_classes: 10
+  backbone: resnet50  # 5.6M参数
+  head: meta_embedding_classification
+  num_classes: 61  # 精细分类61类
   pretrained: true
+  pretrained_path: "./pretrained_weights/resnet50-0676ba61.pth"  # ResNet50预训练权重
+  
+  # 元嵌入配置
+  meta_embedding:
+    enable: true
+    crop_classes: 12      # 作物类别数
+    disease_classes: 15   # 病害类别数 
+    severity_classes: 4   # 严重度类别数
+    embedding_dim: 128    # 嵌入维度
   
 dataset:
-  name: crop_classification
+  name: crop_fine_classification
   data_root: ./data/cleaned
   split_file: ./data/split/task1_split.json
-  image_size: 512
+  image_size: 224  # 恢复合理分辨率
+  color_constancy: gray_world  # 灰世界校正
+  jpg_quality: 95
   
 training:
-  batch_size: 32
-  epochs: 100
-  learning_rate: 0.001
-  optimizer: adam
-  weight_decay: 0.0001
+  batch_size: 4   # 提升训练效率
+  epochs: 200
+  learning_rate: 0.0003    # 技术方案指定lr (3e-4)
+  optimizer: adamw         # AdamW优化器
+  weight_decay: 0.0001     # 技术方案指定 (1e-4)
   scheduler: cosine
-  warmup_epochs: 10
+  warmup_epochs: 5         # warmup 5 epoch
   
+  # 混合精度训练
+  mixed_precision: false   # 关闭混合精度
+  
+  # 难例挖掘
+  hard_mining:
+    enable: true
+    top_percent: 0.05      # Top 5%难例
+    repeat_factor: 2       # 重复采样2x
+  
+  # 早停
+  early_stopping:
+    patience: 10
+    monitor: val_f1
+    
 augmentation:
-  random_crop: true
+  # RandAugment
+  rand_augment:
+    enable: true
+    magnitude: 7
+    num_ops: 2
+  
+  # 基础增强
   random_flip: true
-  color_jitter: true
-  rotation: 15
-  cutmix_prob: 0.3
-  mixup_alpha: 0.2
+  color_jitter:
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+  
+  # CutMix/MixUp
+  cutmix:
+    alpha: 1.0
+    prob: 0.5
+  
+  # 无人机模拟
+  random_perspective: 0.1
+  random_lighting: true    # 模拟不同时间段
   
 loss:
   type: cross_entropy
-  label_smoothing: 0.1
+  label_smoothing: 0.1     # 0.1×Label-Smoothing
   
 evaluation:
-  metrics: [accuracy, precision, recall, f1]
+  metrics: [accuracy, macro_f1, precision, recall]
+  target_accuracy: 0.94    # 目标准确率≥94%
+  target_f1: 0.93          # 目标宏平均F1≥0.93
   save_confusion_matrix: true
   
 checkpoint:
   save_dir: ./checkpoints/task1
   save_best: true
   save_last: true
-  monitor: val_accuracy
+  monitor: val_macro_f1
   
 logging:
   log_dir: ./logs/task1
   log_interval: 10
+  use_wandb: true
   
 seed: 42

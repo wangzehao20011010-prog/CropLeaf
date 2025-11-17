@@ -1,0 +1,83 @@
+{
+  "description": "61类病害到作物和严重程度的映射",
+  "severity_levels": {
+    "0": "健康 (Healthy)",
+    "1": "一般疾病 (Moderate Disease)",
+    "2": "严重疾病 (Severe Disease)"
+  },
+  "mapping": {
+    "0": {"crop": "apple", "disease": "apple_scab", "severity": 2, "reason": "严重真菌病害"},
+    "1": {"crop": "apple", "disease": "black_rot", "severity": 2, "reason": "严重真菌病害"},
+    "2": {"crop": "apple", "disease": "cedar_apple_rust", "severity": 1, "reason": "一般锈病"},
+    "3": {"crop": "apple", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "4": {"crop": "cherry", "disease": "powdery_mildew", "severity": 1, "reason": "白粉病，一般"},
+    "5": {"crop": "cherry", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "6": {"crop": "corn", "disease": "cercospora_leaf_spot", "severity": 1, "reason": "叶斑病，一般"},
+    "7": {"crop": "corn", "disease": "common_rust", "severity": 1, "reason": "普通锈病"},
+    "8": {"crop": "corn", "disease": "northern_leaf_blight", "severity": 2, "reason": "严重叶枯病"},
+    "9": {"crop": "corn", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "10": {"crop": "grape", "disease": "black_rot", "severity": 2, "reason": "严重真菌病害"},
+    "11": {"crop": "grape", "disease": "esca", "severity": 2, "reason": "严重病害（木质部病变）"},
+    "12": {"crop": "grape", "disease": "leaf_blight", "severity": 1, "reason": "叶枯病，一般"},
+    "13": {"crop": "grape", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "14": {"crop": "orange", "disease": "haunglongbing", "severity": 2, "reason": "黄龙病，严重且致命"},
+    
+    "15": {"crop": "peach", "disease": "bacterial_spot", "severity": 1, "reason": "细菌性斑点病"},
+    "16": {"crop": "peach", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "17": {"crop": "pepper", "disease": "bacterial_spot", "severity": 1, "reason": "细菌性斑点病"},
+    "18": {"crop": "pepper", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "19": {"crop": "potato", "disease": "early_blight", "severity": 1, "reason": "早疫病，一般"},
+    "20": {"crop": "potato", "disease": "late_blight", "severity": 2, "reason": "晚疫病，严重"},
+    "21": {"crop": "potato", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "22": {"crop": "strawberry", "disease": "leaf_scorch", "severity": 1, "reason": "叶焦病"},
+    "23": {"crop": "strawberry", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "24": {"crop": "tomato", "disease": "bacterial_spot", "severity": 1, "reason": "细菌性斑点病"},
+    "25": {"crop": "tomato", "disease": "early_blight", "severity": 1, "reason": "早疫病"},
+    "26": {"crop": "tomato", "disease": "late_blight", "severity": 2, "reason": "晚疫病，严重"},
+    "27": {"crop": "tomato", "disease": "leaf_mold", "severity": 1, "reason": "叶霉病"},
+    "28": {"crop": "tomato", "disease": "septoria_leaf_spot", "severity": 1, "reason": "褐斑病"},
+    "29": {"crop": "tomato", "disease": "spider_mites", "severity": 1, "reason": "螨虫"},
+    "30": {"crop": "tomato", "disease": "target_spot", "severity": 1, "reason": "靶斑病"},
+    "31": {"crop": "tomato", "disease": "yellow_leaf_curl_virus", "severity": 2, "reason": "黄化曲叶病毒，严重"},
+    "32": {"crop": "tomato", "disease": "mosaic_virus", "severity": 2, "reason": "花叶病毒，严重"},
+    "33": {"crop": "tomato", "disease": "healthy", "severity": 0, "reason": "健康"},
+    
+    "34": {"crop": "other", "disease": "unknown_1", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "35": {"crop": "other", "disease": "unknown_2", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "36": {"crop": "other", "disease": "unknown_3", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "37": {"crop": "other", "disease": "unknown_4", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "38": {"crop": "other", "disease": "unknown_5", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "39": {"crop": "other", "disease": "unknown_6", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "40": {"crop": "other", "disease": "unknown_7", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "41": {"crop": "other", "disease": "unknown_8", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "42": {"crop": "other", "disease": "unknown_9", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "43": {"crop": "other", "disease": "unknown_10", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "44": {"crop": "other", "disease": "unknown_11", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "45": {"crop": "other", "disease": "unknown_12", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "46": {"crop": "other", "disease": "unknown_13", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "47": {"crop": "other", "disease": "unknown_14", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "48": {"crop": "other", "disease": "unknown_15", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "49": {"crop": "other", "disease": "unknown_16", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "50": {"crop": "other", "disease": "unknown_17", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "51": {"crop": "other", "disease": "unknown_18", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "52": {"crop": "other", "disease": "unknown_19", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "53": {"crop": "other", "disease": "unknown_20", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "54": {"crop": "other", "disease": "unknown_21", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "55": {"crop": "other", "disease": "unknown_22", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "56": {"crop": "other", "disease": "unknown_23", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "57": {"crop": "other", "disease": "unknown_24", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "58": {"crop": "other", "disease": "unknown_25", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "59": {"crop": "other", "disease": "unknown_26", "severity": 1, "reason": "未知作物，默认一般疾病"},
+    "60": {"crop": "other", "disease": "unknown_27", "severity": 1, "reason": "未知作物，默认一般疾病"}
+  },
+  "target_crops": ["apple", "cherry", "corn", "grape", "orange", "peach", "pepper", "potato", "strawberry", "tomato"],
+  "notes": "34-60类为未知作物或非目标作物，统一归为'一般疾病'"
+}

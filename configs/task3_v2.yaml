@@ -1,0 +1,94 @@
+# Task 3 V2: 3级严重度分级（健康/一般疾病/严重疾病）
+
+model:
+  backbone: resnet50  # 与Task1保持一致
+  head: severity_classification
+  num_classes: 3  # 健康(0)/一般疾病(1)/严重疾病(2)
+  pretrained: true
+  pretrained_path: "./checkpoints/task1/best_model.pth"  # 从 Task1 预训练
+  
+  # 序数回归配置
+  ordinal_regression:
+    enable: true
+    method: "coral"      # Consistent Rank Logits
+    temperature: 1.0
+    
+  # 注意力机制
+  attention_mechanism:
+    enable: true
+    type: "spatial_channel"
+    
+dataset:
+  name: severity_classification_v2
+  data_root: ./data/cleaned
+  annotations_file: ./data/severity_3class.json  # 新生成的3级标签
+  label_field: severity_level  # 使用severity_level字段 (0/1/2)
+  image_size: 512
+  train_ratio: 0.9  # 90%训练，10%验证
+    
+training:
+  batch_size: 32       # 根据显存调整
+  epochs: 40           # 3类比4类更容易训练
+  learning_rate: 3e-4
+  optimizer: adamw
+  weight_decay: 1e-4
+  scheduler: cosine
+  warmup_epochs: 5
+  
+  # 混合精度
+  mixed_precision: true
+  
+  # 早停
+  early_stopping:
+    patience: 8
+    monitor: val_macro_f1
+    
+augmentation:
+  # 与Task1相同的增强策略
+  rand_augment:
+    magnitude: 7
+    num_ops: 2
+    
+  random_flip: true
+  color_jitter:
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+  
+  random_rotation: 15
+  
+# 损失函数
+loss:
+  type: "combined"
+  label_smoothing: 0.1
+  ordinal_weight: 0.5  # CORAL损失权重
+  
+  # 类别权重（根据数据分布）
+  class_weights: true  # 自动计算类别权重
+  
+# 评估指标
+evaluation:
+  metrics:
+    - accuracy
+    - macro_f1
+    - per_class_recall
+    - confusion_matrix
+  
+  # 输出文件
+  output_dir: ./evaluation_results/task3_v2
+  predictions_csv: task3_severity_v2.csv
+  report_json: task3_report_v2.json
+  
+checkpoint:
+  save_dir: ./checkpoints/task3_v2
+  save_best: true
+  save_last: true
+  monitor: val_macro_f1
+  
+logging:
+  log_dir: ./logs/task3_v2
+  log_interval: 10
+  use_wandb: false
+  
+seed: 42

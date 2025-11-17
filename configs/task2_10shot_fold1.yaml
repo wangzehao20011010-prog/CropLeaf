@@ -1,0 +1,55 @@
+# Task 2: 10-shot 极端少样本分类（Fold 1，ResNet50）
+
+model:
+  backbone: resnet50
+  head: few_shot_classification   # 在 train.py 中使用 FewShotClassificationHead
+  num_classes: 61
+  pretrained: true
+  pretrained_path: "./pretrained_weights/resnet50-0676ba61.pth"  # 与 Task1 共用 ImageNet 预训练
+
+dataset:
+  mode: "10shot"                  # 触发 tools/dataset.py 中的 10-shot 分支
+  data_root: ./data/cleaned
+  image_size: 224
+  train_file: ./data/few_shot/train_10shot_fold1.json
+  val_file: ./data/few_shot/val_10shot_fold1.json
+  repeat_factor: 20                # 每张原图重复采样 20 次，做在线增强
+
+training:
+  batch_size: 32
+  epochs: 30
+  learning_rate: 0.001            # 外循环 lr
+  optimizer: adamw
+  weight_decay: 0.0001
+  scheduler: cosine
+
+  # 前若干 epoch 冻结 ResNet50 backbone，只训练分类头
+  freeze_backbone_epochs: 5
+
+  # 使用 1/sqrt(n_i) 的类别权重，缓解 10-shot 的不平衡
+  use_class_weights: true
+
+  # 早停：监控 val_macro_f1，patience=5
+  early_stopping:
+    patience: 5
+
+loss:
+  type: cross_entropy
+  label_smoothing: 0.0
+
+evaluation:
+  metrics: [accuracy, macro_f1]
+  target_f1: 0.75
+
+checkpoint:
+  save_dir: ./checkpoints/task2_10shot/fold1
+  save_best: true
+  save_last: true
+  monitor: val_macro_f1
+
+logging:
+  log_dir: ./logs/task2_10shot/fold1
+  log_interval: 10
+  use_wandb: false
+
+seed: 42

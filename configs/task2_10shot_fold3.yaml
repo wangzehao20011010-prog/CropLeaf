@@ -1,0 +1,49 @@
+# Task 2: 10-shot 极端少样本分类（Fold 3，ResNet50）
+
+model:
+  backbone: resnet50
+  head: few_shot_classification
+  num_classes: 61
+  pretrained: true
+  pretrained_path: "./pretrained_weights/resnet50-0676ba61.pth"
+
+dataset:
+  mode: "10shot"
+  data_root: ./data/cleaned
+  image_size: 224
+  train_file: ./data/few_shot/train_10shot_fold3.json
+  val_file: ./data/few_shot/val_10shot_fold3.json
+  repeat_factor: 20
+
+training:
+  batch_size: 32
+  epochs: 30
+  learning_rate: 0.001
+  optimizer: adamw
+  weight_decay: 0.0001
+  scheduler: cosine
+  freeze_backbone_epochs: 5
+  use_class_weights: true
+  early_stopping:
+    patience: 5
+
+loss:
+  type: cross_entropy
+  label_smoothing: 0.0
+
+evaluation:
+  metrics: [accuracy, macro_f1]
+  target_f1: 0.75
+
+checkpoint:
+  save_dir: ./checkpoints/task2_10shot/fold3
+  save_best: true
+  save_last: true
+  monitor: val_macro_f1
+
+logging:
+  log_dir: ./logs/task2_10shot/fold3
+  log_interval: 10
+  use_wandb: false
+
+seed: 44

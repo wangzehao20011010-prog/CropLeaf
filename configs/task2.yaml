@@ -1,60 +1,90 @@
-# Task 2: Leaf Segmentation Configuration
+# Task 2: 极端10-shot识别
 
 model:
-  backbone: mobile_vit
-  head: segmentation
-  num_classes: 2  # background, leaf
+  backbone: mobile_vit_s
+  head: few_shot_classification
+  num_classes: 61  # 同样的61类
   pretrained: true
-  freeze_backbone: false
+  pretrained_path: "./checkpoints/task1/best_model.pth"  # 从 Task1 预训练
   
+  # Meta-Transfer Learning 配置
+  meta_learning:
+    algorithm: maml
+    n_way: 5          # 5-way
+    k_shot: 10        # 10-shot
+    n_query: 15       # 查询集15张
+    inner_lr: 0.01    # 内循环学习率
+    outer_lr: 0.001   # 外循环学习率
+    inner_steps: 4    # 4-step内循环
+    
+  # 冻结策略  
+  freeze_layers:
+    patch_embedding: true    # 冻结patch embedding
+    last_transformer: 2      # 冻结后2层Transformer
+    
 dataset:
-  name: leaf_segmentation
-  data_root: ./data/cleaned
-  split_file: ./data/split/task2_split.json
-  image_size: 512
-  mask_suffix: _mask
+  name: few_shot_classification
+  data_root: ./data/few_shot
   
+  # 3组不同的10-shot划分
+  split_configs:
+    - split_file: ./data/few_shot/split_1.json
+    - split_file: ./data/few_shot/split_2.json  
+    - split_file: ./data/few_shot/split_3.json
+    
+  image_size: 512
+  color_constancy: gray_world
+  
+  # 数据增强生成
+  synthetic_data:
+    enable: true
+    method: stable_diffusion_v1_5
+    per_class_generate: 100  # 每类生成0张
+    use_leaf_mask: true      # 叶片mask引导
+    
 training:
-  batch_size: 16
-  epochs: 150
-  learning_rate: 0.0005
+  batch_size: 32      # 小 batch适合meta-learning
+  episodes: 10000     # episode训练
+  learning_rate: 0.001
   optimizer: adamw
-  weight_decay: 0.01
-  scheduler: polynomial
-  poly_power: 0.9
+  weight_decay: 1e-4
+  scheduler: cosine
+  
+  # 混合精度
+  mixed_precision: true
   
 augmentation:
-  random_crop: true
-  random_flip: true
-  random_scale: [0.8, 1.2]
-  color_jitter: true
-  gaussian_blur: true
+  # 支持集和查询集差异化增强
+  support_set:
+    random_flip: true
+    color_jitter: 0.2
+    rotation: 10
+    
+  query_set:
+    random_flip: true
+    color_jitter: 0.4
+    rotation: 15
+    cutout: 0.2
   
 loss:
-  type: combined
-  ce_weight: 1.0
-  dice_weight: 1.0
-  focal_weight: 0.5
-  ignore_index: 255
+  type: cross_entropy
+  label_smoothing: 0.1
   
 evaluation:
-  metrics: [iou, dice, pixel_accuracy]
-  save_predictions: true
-  overlay_results: true
+  metrics: [accuracy, macro_f1, precision, recall]
+  target_f1: 0.75          # 目标宏平均F1≥0.75
+  n_runs: 3                # 3组平均结果
+  confidence_interval: 0.95
   
 checkpoint:
   save_dir: ./checkpoints/task2
   save_best: true
   save_last: true
-  monitor: val_iou
+  monitor: val_macro_f1
   
 logging:
   log_dir: ./logs/task2
-  log_interval: 10
-  save_images: true
-  
-postprocessing:
-  remove_small_objects: 100
-  morphological_ops: true
+  log_interval: 50
+  use_wandb: true
   
 seed: 42

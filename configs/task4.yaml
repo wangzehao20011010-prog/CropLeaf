@@ -1,65 +1,149 @@
-# Task 4: Few-shot Learning Configuration
+# Task 4: 多任务联合 + 可解释报告
 
 model:
-  backbone: mobile_vit
-  meta_algorithm: maml  # or prototypical
-  pretrained: true
+  backbone: mobile_vit_s  # 统一主干网络
+  architecture: multi_task
   
-meta_learning:
-  n_way: 5
-  k_shot: 10
-  n_query: 15
-  inner_lr: 0.01
-  outer_lr: 0.001
-  inner_steps: 5
-  first_order: false
-  
+  # 三个任务头部
+  heads:
+    classification:  # Hcls: 61类分类(Task1)
+      type: meta_embedding_classification
+      num_classes: 61
+      enable: true
+      
+    severity:        # Hsev: 4级严重度(Task3)
+      type: severity_classification  
+      num_classes: 4
+      enable: true
+      
+    consistency:     # Hcons: 一致性头
+      type: consistency_regularizer
+      embedding_dim: 128
+      distance_threshold: 0.5  # L2距离≤0.5
+      enable: true
+      
+  # 预训练模型
+  pretrained_models:
+    task1_path: "./checkpoints/task1/best_model.pth"
+    task3_path: "./checkpoints/task3/best_model.pth"
+    
 dataset:
-  name: few_shot_crop
-  data_root: ./data/few_shot
-  support_episodes: 1000
-  query_episodes: 200
+  name: multi_task_joint
+  data_root: ./data/cleaned
+  split_file: ./data/split/multitask_split.json
   image_size: 512
+  color_constancy: gray_world
+  
+  # 数据加载策略
+  sampling_strategy: "balanced"  # 各任务均衡采样
   
 training:
-  episodes_per_epoch: 100
-  epochs: 200
-  batch_size: 4  # number of episodes per batch
-  optimizer: adam
-  weight_decay: 0.0001
-  scheduler: step
-  step_size: 50
-  gamma: 0.5
+  batch_size: 64
+  epochs: 100      # 联合训练较少epoch
+  learning_rate: 1e-4  # 较低学习率细调
+  optimizer: adamw
+  weight_decay: 1e-4
+  scheduler: cosine
+  warmup_epochs: 5
   
+  # 混合精度
+  mixed_precision: true
+  
+  # 早停
+  early_stopping:
+    patience: 15
+    monitor: val_joint_score
+    
 augmentation:
-  random_crop: true
+  # 与单任务相同的增强策略
+  rand_augment:
+    magnitude: 7
+    num_ops: 2
+    
   random_flip: true
-  color_jitter: true
-  rotation: 15
+  color_jitter:
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+    
+  cutmix:
+    alpha: 1.0
+    prob: 0.5
+  
+loss:
+  # 多任务加权损失
+  type: multi_task_weighted
+  
+  # 任务权重
+  task_weights:
+    classification: 1.0   # λcls=1
+    severity: 1.0         # λsev=1  
+    consistency: 0.05     # λcons=0.05（一致性正则）
+    
+  # 分别的损失函数
+  classification_loss:
+    type: cross_entropy
+    label_smoothing: 0.1
+    
+  severity_loss:
+    type: combined
+    cross_entropy_weight: 1.0
+    ordinal_weight: 0.5
+    
+  consistency_loss:
+    type: l2_distance
+    margin: 0.5
   
 evaluation:
-  episodes: 600
-  confidence_interval: 0.95
-  metrics: [accuracy, precision, recall, f1]
+  # 联合评估指标
+  joint_metrics:
+    task1_accuracy: 0.94   # Task1准确率下降≤0.5%
+    task3_accuracy: 0.88   # Task3准确率提升≥1%
+    consistency_score: 0.8
+    
+  # 协同有效性验证
+  synergy_validation:
+    task1_degradation_limit: 0.005  # 下降限制≤0.5%
+    task3_improvement_target: 0.01  # 提升目标≥1%
+  
+  # 可解释性评估
+  interpretability:
+    gradcam_plus: true
+    generate_reports: true
+    confidence_threshold: 0.85  # p≥0.85才生成报告
+    
+report_generation:
+  # 自动报告生成
+  enable: true
+  template_engine: "jinja2"
+  output_formats: ["json", "pdf"]
+  
+  # 报告字段
+  report_fields:
+    - crop
+    - disease  
+    - severity
+    - confidence
+    - area_ratio
+    - suggestion
+    - heatmap_path
+    
+  # 报告模板
+  template: "该{crop}叶片患{disease}，模型置信度{confidence}%，病旑面积占比{area_ratio}%，建议{suggestion}。"
+  
+  # 人工评分目标
+  readability_target: 4.5  # ≥4.5/5（20份随机盲评）
   
 checkpoint:
   save_dir: ./checkpoints/task4
   save_best: true
   save_last: true
-  monitor: val_accuracy
+  monitor: val_joint_score
   
 logging:
   log_dir: ./logs/task4
   log_interval: 10
-  
-few_shot_sampling:
-  sampling_strategy: balanced
-  episode_classes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-  min_samples_per_class: 15
-  
-adaptation:
-  test_adaptation: true
-  adaptation_steps: 10
-  adaptation_lr: 0.001
+  use_wandb: true
   
 seed: 42

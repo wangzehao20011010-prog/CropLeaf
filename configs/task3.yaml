@@ -1,62 +1,98 @@
-# Task 3: Disease Detection Configuration
+# Task 3: 严重度4级分级（健康/轻/中/重）
 
 model:
-  backbone: mobile_vit
-  head: disease_detection
-  num_classes: 5  # healthy, disease1, disease2, disease3, disease4
+  backbone: resnet50  # 与Task1保持一致
+  head: severity_classification
+  num_classes: 4  # 健康(0)/轻度(1)/中度(2)/重度(3)
   pretrained: true
-  use_attention: true
+  pretrained_path: "./checkpoints/task1/best_model.pth"  # 从 Task1 预训练
   
+  # 序数回归配置
+  ordinal_regression:
+    enable: true
+    method: "coral"      # Consistent Rank Logits
+    temperature: 1.0
+    
+  # 注意力机制
+  attention_mechanism:
+    enable: true
+    type: "spatial_channel"
+    
 dataset:
-  name: disease_detection
+  name: severity_classification
   data_root: ./data/cleaned
-  split_file: ./data/split/task3_split.json
+  annotations_file: ./data/severity_4class.json  # 自动生成的4级标签
+  label_field: severity_id  # 使用severity_id字段
   image_size: 512
-  balance_classes: true
-  
+  train_ratio: 0.9  # 90%训练，10%验证
+    
 training:
-  batch_size: 24
-  epochs: 120
-  learning_rate: 0.0008
-  optimizer: adam
-  weight_decay: 0.0005
-  scheduler: step
-  step_size: 40
-  gamma: 0.1
+  batch_size: 16       # 降到16以确保4GB显存稳定运行
+  epochs: 50           # 降低到50轮（实际可能30轮就停止）
+  learning_rate: 3e-4      # 与Task1统一
+  optimizer: adamw
+  weight_decay: 1e-4
+  scheduler: cosine
+  warmup_epochs: 5
   
+  # 混合精度
+  mixed_precision: true
+  
+  # 早停
+  early_stopping:
+    patience: 8          # 降低到8（8轮不提升就停止）
+    monitor: val_macro_f1
+    
 augmentation:
-  random_crop: true
+  # 与Task1相同的增强策略
+  rand_augment:
+    magnitude: 7
+    num_ops: 2
+    
   random_flip: true
-  color_jitter: true
-  rotation: 30
-  gaussian_noise: 0.02
-  cutout_prob: 0.2
-  randaugment: true
+  color_jitter:
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+    
+  cutmix:
+    alpha: 1.0
+    prob: 0.5
+    
+  random_perspective: 0.1
+  random_lighting: true
   
 loss:
-  type: focal
-  alpha: [1.0, 2.0, 2.0, 3.0, 3.0]  # class weights
-  gamma: 2.0
+  # 组合损失：交叉熵 + 序数损失
+  type: combined
+  cross_entropy_weight: 1.0
+  ordinal_weight: 0.5
+  label_smoothing: 0.1
   
 evaluation:
-  metrics: [accuracy, precision, recall, f1, auc]
-  class_names: [healthy, rust, spot, blight, mosaic]
-  save_attention_maps: true
+  metrics: [accuracy, macro_f1, precision, recall]
+  target_accuracy: 0.88    # 目标准确率≥88%
+  target_f1: 0.85          # 目标宏平均F1≥0.85
+  min_class_recall: 0.80   # 每类 recall≥0.80
+  per_class_metrics: true
   
+  # 可解释性分析
+  interpretability:
+    gradcam_plus: true
+    heatmap_threshold: 0.5
+    area_regression: true    # 病旑面积与严重度的线性回归
+    target_r2: 0.75         # R²≥0.75
+    
 checkpoint:
   save_dir: ./checkpoints/task3
   save_best: true
   save_last: true
-  monitor: val_f1
+  monitor: val_macro_f1
   
 logging:
   log_dir: ./logs/task3
   log_interval: 10
-  save_attention: true
-  
-grad_cam:
-  enabled: true
-  target_layer: layer4
-  save_heatmaps: true
+  use_wandb: true
   
 seed: 42

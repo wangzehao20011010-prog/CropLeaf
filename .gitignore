@@ -24,9 +24,9 @@ wheels/
 *.pth
 *.pt
 
-# Data
-data/raw/*
-data/cleaned/*
+# Data (temporarily allow access for data analysis)
+data/raw/*  # temporarily commented for data analysis
+data/cleaned/*  # temporarily commented for checking results
 data/split/*
 data/few_shot/*
 !data/*/README.md

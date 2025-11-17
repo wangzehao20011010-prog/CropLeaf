@@ -1,0 +1,140 @@
+# Task 4 V2: 多任务联合学习（基于Task3 V2的3级严重度）
+
+model:
+  backbone: resnet50  # 与Task1和Task3统一
+  architecture: multi_task
+  
+  # 双任务头部
+  heads:
+    disease_classification:  # Task1: 61类疾病分类
+      type: meta_embedding
+      num_classes: 61
+      enable: true
+      
+    severity_classification:  # Task3: 3级严重度分类
+      type: severity
+      num_classes: 3  # 健康/一般疾病/严重疾病
+      enable: true
+      use_ordinal: true  # CORAL序数回归
+      
+  # 预训练模型路径
+  pretrained:
+    task1_checkpoint: "./checkpoints/task1/best_model.pth"
+    task3_checkpoint: "./checkpoints/task3_v2/best_model.pth"
+    
+dataset:
+  name: multi_task_joint
+  data_root: ./data/cleaned
+  annotations_file: ./data/multitask_labels.json
+  image_size: 512
+  train_ratio: 0.9
+  
+training:
+  batch_size: 16  # 从32降到16，确保4GB显存安全
+  epochs: 50
+  learning_rate: 1e-4  # 较低学习率进行联合微调
+  optimizer: adamw
+  weight_decay: 1e-4
+  scheduler: cosine
+  warmup_epochs: 3
+  
+  # 混合精度
+  mixed_precision: true
+  
+  # 早停
+  early_stopping:
+    patience: 10
+    monitor: val_joint_score  # 综合分数
+    
+  # 任务权重（动态调整）
+  task_weights:
+    disease: 1.5      # 疾病分类权重（增大以提升Disease性能）
+    severity: 1.0     # 严重度分类权重
+    
+augmentation:
+  rand_augment:
+    magnitude: 7
+    num_ops: 2
+    
+  random_flip: true
+  color_jitter:
+    brightness: 0.4
+    contrast: 0.4
+    saturation: 0.4
+    hue: 0.1
+  
+  random_rotation: 15
+  
+loss:
+  # 多任务联合损失
+  type: multi_task
+  
+  disease_loss:
+    type: cross_entropy
+    label_smoothing: 0.1
+    
+  severity_loss:
+    type: combined
+    cross_entropy_weight: 1.0
+    ordinal_weight: 0.5  # CORAL损失权重
+    class_weights: true  # 使用类别权重
+  
+evaluation:
+  # 评估指标
+  metrics:
+    - disease_accuracy
+    - disease_macro_f1
+    - severity_accuracy  
+    - severity_macro_f1
+    - joint_score
+    
+  # 协同效应基线（单任务模型性能）
+  baseline:
+    task1_accuracy: 0.6649  # Task1自定义验证集准确率
+    task1_f1: 0.6193        # Task1自定义验证集Macro F1
+    task3_accuracy: 0.8633  # Task3单独训练的准确率
+    task3_f1: 0.8791        # Task3单独训练的Macro F1
+    
+  # 协同效应目标
+  synergy_target:
+    task1_min_accuracy: 0.6583  # 不能降太多（<1%，即>0.6583）
+    task3_improvement: 0.01     # 期望Task3提升≥1%
+    
+# 诊断报告生成
+report_generation:
+  enable: true
+  confidence_threshold: 0.7  # 置信度≥0.7才生成报告
+  
+  # 报告包含的信息
+  fields:
+    - crop_type
+    - disease_name
+    - disease_confidence
+    - severity_level
+    - severity_confidence
+    - suggestions
+    - visualization_path
+    
+  # 报告模板
+  templates:
+    chinese: "【诊断报告】该{crop}叶片检测到{disease}（置信度：{disease_conf:.1%}），严重程度为{severity}（置信度：{severity_conf:.1%}）。{suggestion}"
+    english: "[Report] Detected {disease} on {crop} leaf (confidence: {disease_conf:.1%}), severity: {severity} (confidence: {severity_conf:.1%}). {suggestion}"
+  
+  # 建议生成规则
+  suggestion_rules:
+    healthy: "叶片健康，继续保持良好的管理。"
+    moderate_disease: "发现一般病害，建议进行常规防治措施。"
+    severe_disease: "检测到严重病害，建议立即采取紧急防治措施！"
+    
+checkpoint:
+  save_dir: ./checkpoints/task4_v2
+  save_best: true
+  save_last: true
+  monitor: val_joint_score
+  
+logging:
+  log_dir: ./logs/task4_v2
+  log_interval: 10
+  use_wandb: false
+  
+seed: 42

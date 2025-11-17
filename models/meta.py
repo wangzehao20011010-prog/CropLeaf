@@ -75,14 +75,20 @@ class MAML(nn.Module):
             
             # Compute gradients
             grads = torch.autograd.grad(
-                loss, adapted_params.values(), 
+                loss,
+                adapted_params.values(),
                 create_graph=not self.first_order,
-                retain_graph=True
+                retain_graph=True,
+                allow_unused=True,
             )
             
-            # Update parameters
+            # Update parameters（对未参与计算图的参数保持不变）
             for (name, param), grad in zip(adapted_params.items(), grads):
-                adapted_params[name] = param - self.inner_lr * grad
+                if grad is None:
+                    # 该参数在当前前向/损失中未被使用，跳过更新
+                    adapted_params[name] = param
+                else:
+                    adapted_params[name] = param - self.inner_lr * grad
         
         return adapted_params
     
